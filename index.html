@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasapalabra - Horno Túnel</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e1a;
+            --blue-pending: #1a5fb4;
+            --orange-active: #e67e22;
+            --green-correct: #27ae60;
+            --red-incorrect: #c0392b;
+            --gold: #f1c40f;
+            --glow-blue: #3498db;
+            --glow-orange: #f39c12;
+            --text-light: #ecf0f1;
+            --panel-bg: rgba(10, 14, 26, 0.9);
+            --card-bg: rgba(20, 28, 50, 0.95);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+            background: radial-gradient(ellipse at center, #1a1f3a 0%, #0a0e1a 60%, #050810 100%);
+            min-height: 100vh;
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: 10px;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(1px 1px at 10% 15%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 25% 35%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 40% 10%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(1px 1px at 55% 45%, rgba(255, 255, 255, 0.4), transparent),
+                radial-gradient(1px 1px at 70% 20%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 85% 50%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 15% 60%, rgba(255, 255, 255, 0.5), transparent),
+                radial-gradient(1px 1px at 60% 70%, rgba(255, 255, 255, 0.6), transparent),
+                radial-gradient(1px 1px at 90% 30%, rgba(255, 255, 255, 0.4), transparent),
+                radial-gradient(2px 2px at 5% 80%, rgba(255, 255, 255, 0.7), transparent),
+                radial-gradient(2px 2px at 50% 5%, rgba(255, 255, 255, 0.8), transparent),
+                radial-gradient(2px 2px at 95% 85%, rgba(255, 255, 255, 0.6), transparent);
+            animation: twinkle 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 12px 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timer-display {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(241, 196, 15, 0.7), 0 0 40px rgba(241, 196, 15, 0.3), 0 2px 4px rgba(0, 0, 0, 0.6);
+            font-variant-numeric: tabular-nums;
+            font-family: 'Courier New', monospace;
+            min-width: 120px;
+            text-align: center;
+        }
+        .timer-display.urgent {
+            color: #e74c3c;
+            text-shadow: 0 0 20px rgba(231, 76, 60, 0.8), 0 0 40px rgba(231, 76, 60, 0.4), 0 2px 4px rgba(0, 0, 0, 0.6);
+            animation: pulse-urgent 0.6s ease-in-out infinite;
+        }
+        @keyframes pulse-urgent {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        .score-badges {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .badge {
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+            text-align: center;
+            min-width: 70px;
+        }
+        .badge-success {
+            background: rgba(39, 174, 96, 0.3);
+            border-color: #27ae60;
+            color: #2ecc71;
+            box-shadow: 0 0 15px rgba(39, 174, 96, 0.3);
+        }
+        .badge-error {
+            background: rgba(192, 57, 43, 0.3);
+            border-color: #c0392b;
+            color: #e74c3c;
+            box-shadow: 0 0 15px rgba(192, 57, 43, 0.3);
+        }
+
+        .rosco-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rosco-ring {
+            position: absolute;
+            width: 88%;
+            height: 88%;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 60px rgba(52, 152, 219, 0.15), 0 0 120px rgba(52, 152, 219, 0.05), inset 0 0 30px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+        .rosco-ring.inner {
+            width: 72%;
+            height: 72%;
+            border-width: 1px;
+            border-style: dashed;
+            box-shadow: none;
+            opacity: 0.5;
+        }
+
+        .camera-container {
+            position: absolute;
+            width: 30%;
+            height: 30%;
+            border-radius: 50%;
+            overflow: hidden;
+            z-index: 10;
+            border: 4px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 40px rgba(52, 152, 219, 0.5), 0 0 80px rgba(52, 152, 219, 0.25), 0 8px 30px rgba(0, 0, 0, 0.5);
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s;
+        }
+        .camera-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .camera-container .no-cam {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #aaa;
+            padding: 10px;
+        }
+        .camera-container .cam-icon {
+            font-size: 2.5rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .letter-node {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            cursor: default;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+            border: 3px solid transparent;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+        .letter-node.pending {
+            background: rgba(26, 95, 180, 0.7);
+            border-color: #1a5fb4;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(26, 95, 180, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+        .letter-node.active {
+            background: rgba(230, 126, 34, 0.9);
+            border-color: #f39c12;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(243, 156, 18, 0.8), 0 0 60px rgba(243, 156, 18, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2);
+            animation: pulse-active 0.8s ease-in-out infinite;
+            z-index: 15;
+            width: 52px;
+            height: 52px;
+            font-size: 1.4rem;
+        }
+        @keyframes pulse-active {
+            0%,100% { box-shadow: 0 0 30px rgba(243,156,18,0.8), 0 0 60px rgba(243,156,18,0.4); }
+            50% { box-shadow: 0 0 45px rgba(243,156,18,1), 0 0 80px rgba(243,156,18,0.6), 0 0 100px rgba(243,156,18,0.3); }
+        }
+        .letter-node.correct {
+            background: rgba(39, 174, 96, 0.8);
+            border-color: #2ecc71;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.15);
+        }
+        .letter-node.incorrect {
+            background: rgba(192, 57, 43, 0.8);
+            border-color: #e74c3c;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .question-panel {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 18px 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        .question-panel .letter-indicator {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--gold);
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+        .question-panel .question-text {
+            font-size: 1.15rem;
+            line-height: 1.5;
+            color: #fff;
+            font-weight: 500;
+        }
+        .question-panel .listening-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e74c3c;
+            margin-left: 8px;
+            vertical-align: middle;
+            animation: blink-listen 0.7s ease-in-out infinite;
+        }
+        .question-panel .listening-indicator.active {
+            background: #2ecc71;
+            box-shadow: 0 0 12px #2ecc71;
+        }
+        @keyframes blink-listen {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 700px;
+        }
+        .btn {
+            padding: 12px 22px;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            backdrop-filter: blur(4px);
+            white-space: nowrap;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: scale(0.96);
+            transition: transform 0.1s;
+        }
+        .btn-voice {
+            background: rgba(52, 152, 219, 0.3);
+            border-color: #3498db;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.3);
+        }
+        .btn-voice.active-voice {
+            background: rgba(46, 204, 113, 0.4);
+            border-color: #2ecc71;
+            box-shadow: 0 0 25px rgba(46, 204, 113, 0.5);
+            animation: pulse-green 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse-green {
+            0%,100% { box-shadow: 0 0 25px rgba(46,204,113,0.5); }
+            50% { box-shadow: 0 0 40px rgba(46,204,113,0.8); }
+        }
+        .btn-pasapalabra {
+            background: rgba(243, 156, 18, 0.3);
+            border-color: #f39c12;
+            box-shadow: 0 0 20px rgba(243, 156, 18, 0.3);
+        }
+        .btn-record {
+            background: rgba(231, 76, 60, 0.25);
+            border-color: #e74c3c;
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.2);
+        }
+        .btn-record.recording {
+            background: rgba(231, 76, 60, 0.5);
+            border-color: #e74c3c;
+            box-shadow: 0 0 30px rgba(231, 76, 60, 0.6);
+            animation: pulse-red 0.8s ease-in-out infinite;
+        }
+        @keyframes pulse-red {
+            0%,100% { box-shadow: 0 0 30px rgba(231,76,60,0.6); }
+            50% { box-shadow: 0 0 50px rgba(231,76,60,0.9); }
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+            filter: grayscale(30%);
+        }
+
+        .rec-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: #e74c3c;
+            font-size: 0.85rem;
+            animation: pulse-red-text 0.8s ease-in-out infinite;
+        }
+        @keyframes pulse-red-text {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .final-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .final-screen.show {
+            display: flex;
+        }
+        .final-card {
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 30px 35px;
+            text-align: center;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            max-width: 500px;
+            width: 90%;
+        }
+        .final-card h2 {
+            font-size: 2rem;
+            letter-spacing: 3px;
+            color: var(--gold);
+            text-shadow: 0 0 30px rgba(241, 196, 15, 0.6);
+            margin-bottom: 15px;
+        }
+        .final-card .result-stat {
+            font-size: 1.3rem;
+            margin: 8px 0;
+            font-weight: 600;
+        }
+        .final-card .effectiveness {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        .history-section {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            text-align: left;
+            font-size: 0.8rem;
+            color: #ccc;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+        }
+        .history-section h4 {
+            color: var(--gold);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 600px) {
+            .header-bar {
+                padding: 10px 15px;
+                gap: 8px;
+                border-radius: 15px;
+            }
+            .timer-display {
+                font-size: 2rem;
+                letter-spacing: 2px;
+                min-width: 90px;
+            }
+            .badge {
+                padding: 6px 12px;
+                font-size: 0.8rem;
+                min-width: 50px;
+            }
+            .letter-node {
+                width: 30px;
+                height: 30px;
+                font-size: 0.75rem;
+                border-width: 2px;
+            }
+            .letter-node.active {
+                width: 38px;
+                height: 38px;
+                font-size: 0.9rem;
+            }
+            .camera-container {
+                width: 28%;
+                height: 28%;
+                border-width: 3px;
+            }
+            .question-panel {
+                padding: 12px 15px;
+                border-radius: 15px;
+            }
+            .question-panel .question-text {
+                font-size: 0.95rem;
+            }
+            .btn {
+                padding: 10px 16px;
+                font-size: 0.8rem;
+                border-radius: 25px;
+            }
+            .rosco-ring {
+                width: 90%;
+                height: 90%;
+            }
+            .rosco-ring.inner {
+                width: 74%;
+                height: 74%;
+            }
+            .final-card {
+                padding: 20px;
+            }
+            .final-card h2 {
+                font-size: 1.5rem;
+            }
+        }
+        @media (max-width: 380px) {
+            .letter-node {
+                width: 24px;
+                height: 24px;
+                font-size: 0.6rem;
+            }
+            .letter-node.active {
+                width: 30px;
+                height: 30px;
+                font-size: 0.7rem;
+            }
+            .btn {
+                padding: 8px 12px;
+                font-size: 0.7rem;
+            }
+            .timer-display {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div class="main-container">
+        <div class="header-bar">
+            <div class="timer-display" id="timerDisplay">05:00</div>
+            <div class="score-badges">
+                <div class="badge badge-success" id="badgeCorrect">✅ 0</div>
+                <div class="badge badge-error" id="badgeError">❌ 0</div>
+            </div>
+        </div>
+
+        <div class="rosco-wrapper" id="roscoWrapper">
+            <div class="rosco-ring"></div>
+            <div class="rosco-ring inner"></div>
+            <div class="camera-container" id="cameraContainer">
+                <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+                <div class="no-cam" id="noCamMsg">
+                    <div class="cam-icon">📷</div>
+                    <span>Cámara no disponible</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="question-panel" id="questionPanel">
+            <div class="letter-indicator" id="letterIndicator">LETRA A</div>
+            <div class="question-text" id="questionText">Preparando juego...</div>
+            <div style="margin-top:4px;">
+                <span style="font-size:0.8rem;color:#aaa;">Escuchando</span>
+                <span class="listening-indicator" id="listeningDot"></span>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-voice" id="btnVoice" title="Activar reconocimiento de voz">🎤 Activar voz</button>
+            <button class="btn btn-pasapalabra" id="btnPasapalabra" title="Saltar esta letra">⏭ Pasapalabra</button>
+            <button class="btn btn-record" id="btnRecord" title="Iniciar grabación">🔴 Iniciar grabación</button>
+        </div>
+        <div id="recIndicatorContainer" style="min-height:20px;"></div>
+    </div>
+
+    <div class="final-screen" id="finalScreen">
+        <div class="final-card">
+            <h2>🏆 JUEGO TERMINADO</h2>
+            <div class="result-stat">✅ Aciertos: <strong id="finalCorrect">0</strong></div>
+            <div class="result-stat">❌ Errores: <strong id="finalError">0</strong></div>
+            <div class="effectiveness" id="finalEffectiveness">0%</div>
+            <button class="btn" id="btnRestart" style="margin-top:15px;font-size:1rem;padding:14px 30px;">🔄 Jugar nuevamente</button>
+            <div class="history-section" id="historySection">
+                <h4>📋 Historial de partidas</h4>
+                <div id="historyList">Cargando...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+            const TOTAL_TIME = 300;
+
+            const questions = {
+                "A": { question: "Acción que realiza la cinta para mover los productos dentro del horno.", answer: "Avance", synonyms: ["avance"] },
+                "B": { question: "Producto de panificación que puede elaborarse en horno túnel.", answer: "Bizcocho", synonyms: ["bizcocho"] },
+                "C": { question: "Elemento que transporta los productos a través del horno.", answer: "Cinta transportadora", synonyms: ["cinta", "cinta de transporte", "cinta transportadora"] },
+                "D": { question: "Contiene la D. Reacción química de oscurecimiento no enzimático que le da el color dorado y el sabor característico a la corteza del pan.", answer: "Maillard", synonyms: ["maillard", "mayar", "reacción de maillard"] },
+                "E": { question: "Magnitud física que se transfiere al alimento durante el horneado.", answer: "Energía", synonyms: ["energia", "energía"] },
+                "F": { question: "Etapa industrial en la que se elaboran productos alimenticios.", answer: "Fabricación", synonyms: ["fabricacion", "fabricación"] },
+                "G": { question: "Producto de panificación muy elaborado en hornos túnel.", answer: "Galletita", synonyms: ["galletita", "galleta"] },
+                "H": { question: "Proceso principal que realiza este equipo.", answer: "Horneado", synonyms: ["horneado", "horneo"] },
+                "I": { question: "Sector donde se utiliza ampliamente este horno.", answer: "Industria", synonyms: ["industria"] },
+                "J": { question: "Contiene la J. Acción de unir partes o componentes de la estructura metálica.", answer: "Ensamblaje", synonyms: ["ensamblaje", "ensamble"] },
+                "K": { question: "Unidad utilizada para medir temperaturas absolutas en ingeniería.", answer: "Kelvin", synonyms: ["kelvin"] },
+                "L": { question: "Lugar donde se instala el horno dentro de una fábrica.", answer: "Línea de producción", synonyms: ["linea", "linea de produccion", "línea", "línea de producción", "linea de producción"] },
+                "M": { question: "Actividad necesaria para conservar el correcto funcionamiento del horno.", answer: "Mantenimiento", synonyms: ["mantenimiento"] },
+                "N": { question: "Proceso de transferencia térmica donde el aire caliente sube y el frío baja generando corrientes dentro del horno.", answer: "Convección", synonyms: ["conveccion", "convección"] },
+                "Ñ": { question: "Contiene la Ñ. Acción de diseñar o proyectar un equipo industrial.", answer: "Diseño", synonyms: ["diseño", "diseno"] },
+                "O": { question: "Contiene la O. Tipo de equipo estudiado en la exposición.", answer: "Horno", synonyms: ["horno"] },
+                "P": { question: "Sistema de trabajo característico del horno túnel.", answer: "Producción continua", synonyms: ["produccion continua", "produccion", "producción continua", "producción"] },
+                "Q": { question: "El corazón de los hornos a gas; se encarga de realizar la combustión para generar calor.", answer: "Quemador", synonyms: ["quemador"] },
+                "R": { question: "Tipo de transferencia de calor emitida por superficies calientes.", answer: "Radiación", synonyms: ["radiacion", "radiación"] },
+                "S": { question: "Sistema encargado de controlar el funcionamiento del equipo.", answer: "Sensores", synonyms: ["sensores", "sensor"] },
+                "T": { question: "Nombre del horno estudiado.", answer: "Túnel", synonyms: ["tunel", "túnel"] },
+                "U": { question: "Característica de la cocción en este tipo de horno.", answer: "Uniformidad", synonyms: ["uniformidad"] },
+                "V": { question: "Movimiento que favorece la circulación del aire caliente.", answer: "Ventilación", synonyms: ["ventilacion", "ventilación"] },
+                "W": { question: "Unidad de potencia utilizada para expresar la energía de equipos eléctricos.", answer: "Watt", synonyms: ["watt", "vatio", "watts"] },
+                "X": { question: "Operación industrial donde se mezclan y transforman ingredientes mediante un tornillo.", answer: "Extrusión", synonyms: ["extrusion", "extrusión"] },
+                "Y": { question: "Parte del huevo utilizada para pintar las facturas antes del horneado.", answer: "Yema", synonyms: ["yema"] },
+                "Z": { question: "Sector del horno túnel por donde ingresa la masa cruda para comenzar su recorrido.", answer: "Zona de carga", synonyms: ["zona de carga", "carga", "zona"] }
+            };
+
+            const roscoWrapper = document.getElementById('roscoWrapper');
+            const cameraContainer = document.getElementById('cameraContainer');
+            const cameraVideo = document.getElementById('cameraVideo');
+            const noCamMsg = document.getElementById('noCamMsg');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const badgeCorrect = document.getElementById('badgeCorrect');
+            const badgeError = document.getElementById('badgeError');
+            const questionPanel = document.getElementById('questionPanel');
+            const letterIndicator = document.getElementById('letterIndicator');
+            const questionText = document.getElementById('questionText');
+            const listeningDot = document.getElementById('listeningDot');
+            const btnVoice = document.getElementById('btnVoice');
+            const btnPasapalabra = document.getElementById('btnPasapalabra');
+            const btnRecord = document.getElementById('btnRecord');
+            const recIndicatorContainer = document.getElementById('recIndicatorContainer');
+            const finalScreen = document.getElementById('finalScreen');
+            const finalCorrect = document.getElementById('finalCorrect');
+            const finalError = document.getElementById('finalError');
+            const finalEffectiveness = document.getElementById('finalEffectiveness');
+            const btnRestart = document.getElementById('btnRestart');
+            const historyList = document.getElementById('historyList');
+
+            let letterStates = {};
+            let currentLetterIndex = 0;
+            let pendingLetters = [...LETTERS];
+            let correctCount = 0;
+            let errorCount = 0;
+            let timeLeft = TOTAL_TIME;
+            let timerInterval = null;
+            let gameActive = false;
+            let voiceActive = false;
+            let recognition = null;
+            let synth = window.speechSynthesis;
+            let speaking = false;
+            let waitingForAnswer = false;
+            let mediaRecorder = null;
+            let recordedChunks = [];
+            let recordingActive = false;
+            let letterNodes = {};
+            let currentExpectedAnswers = [];
+            let recordingStream = null;
+            let micStreamRecording = null;
+
+            function normalizeText(text) {
+                return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+            }
+
+            function levenshteinDistance(a, b) {
+                const matrix = [];
+                for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+                for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+                for (let i = 1; i <= b.length; i++) {
+                    for (let j = 1; j <= a.length; j++) {
+                        matrix[i][j] = b.charAt(i-1) === a.charAt(j-1) ? matrix[i-1][j-1] : Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1);
+                    }
+                }
+                return matrix[b.length][a.length];
+            }
+
+            function calculateSimilarity(str1, str2) {
+                const n1 = normalizeText(str1);
+                const n2 = normalizeText(str2);
+                if (n1 === n2) return 1.0;
+                const maxLen = Math.max(n1.length, n2.length);
+                if (maxLen === 0) return 1.0;
+                const dist = levenshteinDistance(n1, n2);
+                return 1.0 - dist / maxLen;
+            }
+
+            function isAnswerCorrect(userAnswer) {
+                const simThreshold = 0.8;
+                for (const expected of currentExpectedAnswers) {
+                    const sim = calculateSimilarity(userAnswer, expected);
+                    if (sim >= simThreshold) return true;
+                }
+                if (currentExpectedAnswers.length > 0) {
+                    const bestSim = Math.max(...currentExpectedAnswers.map(e => calculateSimilarity(userAnswer, e)));
+                    if (bestSim >= simThreshold) return true;
+                }
+                const userWords = normalizeText(userAnswer).split(' ').filter(w => w.length > 1);
+                for (const expected of currentExpectedAnswers) {
+                    const expWords = normalizeText(expected).split(' ').filter(w => w.length > 1);
+                    for (const uw of userWords) {
+                        for (const ew of expWords) {
+                            if (calculateSimilarity(uw, ew) >= 0.85) return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function buildRosco() {
+                roscoWrapper.querySelectorAll('.letter-node').forEach(el => el.remove());
+                letterNodes = {};
+                const wrapperRect = roscoWrapper.getBoundingClientRect();
+                const containerSize = Math.min(wrapperRect.width, wrapperRect.height);
+                const radius = containerSize * 0.38;
+                const centerX = containerSize / 2;
+                const centerY = containerSize / 2;
+                const totalLetters = LETTERS.length;
+                LETTERS.forEach((letter, index) => {
+                    const angle = (index / totalLetters) * 2 * Math.PI - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    const node = document.createElement('div');
+                    node.className = 'letter-node pending';
+                    node.textContent = letter;
+                    node.id = 'letterNode-' + letter;
+                    node.style.position = 'absolute';
+                    node.style.left = (x - 22) + 'px';
+                    node.style.top = (y - 22) + 'px';
+                    roscoWrapper.appendChild(node);
+                    letterNodes[letter] = node;
+                    letterStates[letter] = 'pending';
+                });
+            }
+
+            function updateLetterNode(letter) {
+                const node = letterNodes[letter];
+                if (!node) return;
+                node.className = 'letter-node ' + letterStates[letter];
+                if (letterStates[letter] === 'active') {
+                    node.style.left = (parseFloat(node.style.left) - 4) + 'px';
+                    node.style.top = (parseFloat(node.style.top) - 4) + 'px';
+                }
+            }
+
+            function updateAllLetterNodes() {
+                LETTERS.forEach(letter => {
+                    const node = letterNodes[letter];
+                    if (!node) return;
+                    node.className = 'letter-node ' + (letterStates[letter] || 'pending');
+                });
+                const activeLetter = LETTERS[currentLetterIndex];
+                if (activeLetter && letterStates[activeLetter] === 'pending' && gameActive) {
+                    letterStates[activeLetter] = 'active';
+                    updateLetterNode(activeLetter);
+                }
+            }
+
+            function setActiveLetter(letter) {
+                LETTERS.forEach(l => {
+                    if (letterStates[l] === 'active') letterStates[l] = 'pending';
+                    updateLetterNode(l);
+                });
+                if (letterStates[letter] === 'pending') {
+                    letterStates[letter] = 'active';
+                    updateLetterNode(letter);
+                }
+                currentLetterIndex = LETTERS.indexOf(letter);
+            }
+
+            function speakText(text) {
+                return new Promise((resolve) => {
+                    if (!synth) { resolve(); return; }
+                    synth.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'es-ES';
+                    utterance.rate = 0.95;
+                    utterance.pitch = 1.05;
+                    const voices = synth.getVoices();
+                    const femaleVoice = voices.find(v => v.lang.startsWith('es') && v.name.toLowerCase().includes('female')) ||
+                                        voices.find(v => v.lang.startsWith('es') && (v.name.toLowerCase().includes('mujer') || v.name.toLowerCase().includes('femenina'))) ||
+                                        voices.find(v => v.lang.startsWith('es'));
+                    if (femaleVoice) utterance.voice = femaleVoice;
+                    speaking = true;
+                    utterance.onend = () => { speaking = false; resolve(); };
+                    utterance.onerror = () => { speaking = false; resolve(); };
+                    synth.speak(utterance);
+                    setTimeout(() => { if (speaking) { synth.cancel(); speaking = false; resolve(); } }, 15000);
+                });
+            }
+
+            async function askQuestion(letter) {
+                if (!gameActive) return;
+                const qData = questions[letter];
+                if (!qData) return;
+                currentExpectedAnswers = qData.synonyms || [qData.answer];
+                letterIndicator.textContent = 'LETRA ' + letter;
+                questionText.textContent = qData.question;
+                setActiveLetter(letter);
+                updatePendingList();
+                listeningDot.classList.remove('active');
+                waitingForAnswer = false;
+                if (voiceActive && synth) {
+                    await speakText(qData.question);
+                }
+                if (gameActive && voiceActive) {
+                    waitingForAnswer = true;
+                    listeningDot.classList.add('active');
+                    restartRecognition();
+                }
+            }
+
+            function updatePendingList() {
+                pendingLetters = LETTERS.filter(l => letterStates[l] === 'pending');
+            }
+
+            function handleCorrect(letter) {
+                letterStates[letter] = 'correct';
+                updateLetterNode(letter);
+                correctCount++;
+                badgeCorrect.textContent = '✅ ' + correctCount;
+                playSound('correct');
+                speakText('Correcto');
+                listeningDot.classList.remove('active');
+                waitingForAnswer = false;
+                advanceToNext();
+            }
+
+            function handleIncorrect(letter) {
+                letterStates[letter] = 'incorrect';
+                updateLetterNode(letter);
+                errorCount++;
+                badgeError.textContent = '❌ ' + errorCount;
+                playSound('error');
+                speakText('Incorrecto');
+                listeningDot.classList.remove('active');
+                waitingForAnswer = false;
+                advanceToNext();
+            }
+
+            function advanceToNext() {
+                if (!gameActive) return;
+                updatePendingList();
+                if (pendingLetters.length === 0) {
+                    endGame();
+                    return;
+                }
+                let nextIndex = (currentLetterIndex + 1) % LETTERS.length;
+                let attempts = 0;
+                while (letterStates[LETTERS[nextIndex]] !== 'pending' && attempts < LETTERS.length) {
+                    nextIndex = (nextIndex + 1) % LETTERS.length;
+                    attempts++;
+                }
+                if (attempts >= LETTERS.length || letterStates[LETTERS[nextIndex]] !== 'pending') {
+                    endGame();
+                    return;
+                }
+                currentLetterIndex = nextIndex;
+                const nextLetter = LETTERS[currentLetterIndex];
+                setTimeout(() => askQuestion(nextLetter), 400);
+            }
+
+            function pasapalabra() {
+                if (!gameActive) return;
+                listeningDot.classList.remove('active');
+                waitingForAnswer = false;
+                if (speaking) synth.cancel();
+                speaking = false;
+                if (letterStates[LETTERS[currentLetterIndex]] === 'active') {
+                    letterStates[LETTERS[currentLetterIndex]] = 'pending';
+                    updateLetterNode(LETTERS[currentLetterIndex]);
+                }
+                updatePendingList();
+                if (pendingLetters.length === 0) {
+                    endGame();
+                    return;
+                }
+                let nextIndex = (currentLetterIndex + 1) % LETTERS.length;
+                let attempts = 0;
+                while (letterStates[LETTERS[nextIndex]] !== 'pending' && attempts < LETTERS.length) {
+                    nextIndex = (nextIndex + 1) % LETTERS.length;
+                    attempts++;
+                }
+                if (attempts >= LETTERS.length || letterStates[LETTERS[nextIndex]] !== 'pending') {
+                    endGame();
+                    return;
+                }
+                currentLetterIndex = nextIndex;
+                const nextLetter = LETTERS[currentLetterIndex];
+                setTimeout(() => askQuestion(nextLetter), 300);
+            }
+
+            function playSound(type) {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    gain.gain.value = 0.3;
+                    if (type === 'correct') {
+                        osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                        osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+                        osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+                        osc.type = 'triangle';
+                    } else {
+                        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                        osc.frequency.setValueAtTime(150, audioCtx.currentTime + 0.15);
+                        osc.type = 'sawtooth';
+                    }
+                    osc.start(audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (type === 'correct' ? 0.4 : 0.3));
+                    osc.stop(audioCtx.currentTime + (type === 'correct' ? 0.4 : 0.3));
+                } catch (e) {}
+            }
+
+            function startTimer() {
+                timeLeft = TOTAL_TIME;
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 60) timerDisplay.classList.add('urgent');
+                    if (timeLeft <= 0) endGame();
+                }, 1000);
+            }
+
+            function updateTimerDisplay() {
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                timerDisplay.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+
+            function stopTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = null;
+                timerDisplay.classList.remove('urgent');
+            }
+
+            function endGame() {
+                gameActive = false;
+                stopTimer();
+                if (speaking) synth.cancel();
+                speaking = false;
+                waitingForAnswer = false;
+                listeningDot.classList.remove('active');
+                if (recognition && voiceActive) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                if (recordingActive) {
+                    stopRecording();
+                }
+                LETTERS.forEach(l => {
+                    if (letterStates[l] === 'active') letterStates[l] = 'pending';
+                    updateLetterNode(l);
+                });
+                const totalAnswered = correctCount + errorCount;
+                const effectiveness = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+                finalCorrect.textContent = correctCount;
+                finalError.textContent = errorCount;
+                finalEffectiveness.textContent = effectiveness + '%';
+                saveResult(correctCount, errorCount, effectiveness);
+                loadHistory();
+                finalScreen.classList.add('show');
+                btnVoice.classList.remove('active-voice');
+                voiceActive = false;
+            }
+
+            function resetGame() {
+                stopTimer();
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = null;
+                if (speaking) synth.cancel();
+                speaking = false;
+                waitingForAnswer = false;
+                listeningDot.classList.remove('active');
+                if (recognition && voiceActive) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                voiceActive = false;
+                btnVoice.classList.remove('active-voice');
+                btnVoice.textContent = '🎤 Activar voz';
+                if (recordingActive) stopRecording();
+                gameActive = false;
+                correctCount = 0;
+                errorCount = 0;
+                timeLeft = TOTAL_TIME;
+                updateTimerDisplay();
+                timerDisplay.classList.remove('urgent');
+                badgeCorrect.textContent = '✅ 0';
+                badgeError.textContent = '❌ 0';
+                LETTERS.forEach(l => { letterStates[l] = 'pending'; updateLetterNode(l); });
+                currentLetterIndex = 0;
+                pendingLetters = [...LETTERS];
+                currentExpectedAnswers = [];
+                letterIndicator.textContent = 'LETRA A';
+                questionText.textContent = 'Preparando juego...';
+                finalScreen.classList.remove('show');
+                recIndicatorContainer.innerHTML = '';
+                recordedChunks = [];
+                updateAllLetterNodes();
+            }
+
+            function startGame() {
+                resetGame();
+                gameActive = true;
+                startTimer();
+                updateAllLetterNodes();
+                const firstLetter = LETTERS[0];
+                letterStates[firstLetter] = 'active';
+                updateLetterNode(firstLetter);
+                currentLetterIndex = 0;
+                setTimeout(() => askQuestion(firstLetter), 600);
+            }
+
+            function initSpeechRecognition() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    alert('Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.');
+                    return null;
+                }
+                const rec = new SpeechRecognition();
+                rec.continuous = true;
+                rec.interimResults = false;
+                rec.lang = 'es-ES';
+                rec.maxAlternatives = 3;
+                rec.onresult = (event) => {
+                    if (!gameActive || !waitingForAnswer || !voiceActive) return;
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const result = event.results[i];
+                        if (result.isFinal) {
+                            const transcripts = [];
+                            for (let j = 0; j < result.length; j++) {
+                                transcripts.push(result[j].transcript.trim());
+                            }
+                            const combinedTranscript = transcripts.join(' ');
+                            if (combinedTranscript.length > 1) {
+                                processVoiceAnswer(combinedTranscript);
+                            }
+                        }
+                    }
+                };
+                rec.onerror = (event) => {
+                    if (event.error === 'no-speech' || event.error === 'aborted') {
+                        if (voiceActive && gameActive && waitingForAnswer) {
+                            setTimeout(() => { try { rec.start(); } catch (e) {} }, 300);
+                        }
+                    } else if (event.error === 'not-allowed') {
+                        alert('Permiso de micrófono denegado.');
+                        voiceActive = false;
+                        btnVoice.classList.remove('active-voice');
+                        btnVoice.textContent = '🎤 Activar voz';
+                    }
+                };
+                rec.onend = () => {
+                    if (voiceActive && gameActive && waitingForAnswer) {
+                        setTimeout(() => { try { rec.start(); } catch (e) {} }, 400);
+                    }
+                };
+                return rec;
+            }
+
+            function restartRecognition() {
+                if (!recognition || !voiceActive || !gameActive) return;
+                try { recognition.stop(); } catch (e) {}
+                setTimeout(() => {
+                    if (voiceActive && gameActive && waitingForAnswer) {
+                        try { recognition.start(); } catch (e) {}
+                    }
+                }, 200);
+            }
+
+            function processVoiceAnswer(transcript) {
+                if (!gameActive || !waitingForAnswer || !voiceActive) return;
+                const currentLetter = LETTERS[currentLetterIndex];
+                if (letterStates[currentLetter] !== 'active') return;
+                listeningDot.classList.remove('active');
+                waitingForAnswer = false;
+                if (isAnswerCorrect(transcript)) {
+                    handleCorrect(currentLetter);
+                } else {
+                    handleIncorrect(currentLetter);
+                }
+            }
+
+            async function activateVoice() {
+                if (voiceActive) {
+                    voiceActive = false;
+                    btnVoice.classList.remove('active-voice');
+                    btnVoice.textContent = '🎤 Activar voz';
+                    listeningDot.classList.remove('active');
+                    waitingForAnswer = false;
+                    if (recognition) try { recognition.stop(); } catch (e) {}
+                    if (speaking) synth.cancel();
+                    speaking = false;
+                    return;
+                }
+                try {
+                    const micStreamLocal = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    if (micStreamLocal) micStreamLocal.getTracks().forEach(track => track.stop());
+                } catch (e) {
+                    alert('No se pudo acceder al micrófono. Verifica los permisos.');
+                    return;
+                }
+                if (!recognition) {
+                    recognition = initSpeechRecognition();
+                    if (!recognition) return;
+                }
+                voiceActive = true;
+                btnVoice.classList.add('active-voice');
+                btnVoice.textContent = '🎤 Voz activa';
+                if (gameActive) {
+                    const currentLetter = LETTERS[currentLetterIndex];
+                    if (letterStates[currentLetter] === 'active') {
+                        waitingForAnswer = true;
+                        listeningDot.classList.add('active');
+                        try { recognition.start(); } catch (e) {}
+                    }
+                }
+            }
+
+            async function initCamera() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 320 } }, audio: false });
+                    cameraVideo.srcObject = stream;
+                    cameraVideo.style.display = 'block';
+                    noCamMsg.style.display = 'none';
+                } catch (e) {
+                    cameraVideo.style.display = 'none';
+                    noCamMsg.style.display = 'flex';
+                }
+            }
+
+            function stopStreamTracks(stream) {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+            }
+
+            async function startRecording() {
+                if (recordingActive) return;
+
+                // Intentar primero grabación de pantalla, si falla -> cámara
+                try {
+                    // Probar getDisplayMedia (pantalla)
+                    const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+                    const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const tracks = [
+                        ...displayStream.getVideoTracks(),
+                        ...micStream.getAudioTracks()
+                    ];
+                    recordingStream = new MediaStream(tracks);
+                    micStreamRecording = micStream;
+                    recIndicatorContainer.innerHTML = '<span class="rec-indicator">🔴 REC (pantalla)</span>';
+                    displayStream.getVideoTracks()[0].onended = () => {
+                        if (recordingActive) stopRecording();
+                    };
+                } catch (err) {
+                    // Falló la pantalla, usar cámara + micrófono
+                    console.warn('No se pudo capturar la pantalla, usando cámara frontal:', err);
+                    try {
+                        const cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: true });
+                        recordingStream = cameraStream;
+                        micStreamRecording = null;
+                        recIndicatorContainer.innerHTML = '<span class="rec-indicator">📱 Grabando cámara (pantalla no soportada)</span>';
+                    } catch (cameraErr) {
+                        alert('No se pudo acceder a la cámara ni al micrófono: ' + cameraErr.message);
+                        recIndicatorContainer.innerHTML = '';
+                        return;
+                    }
+                }
+
+                mediaRecorder = new MediaRecorder(recordingStream, { mimeType: 'video/webm;codecs=vp8,opus' });
+                recordedChunks = [];
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const now = new Date();
+                    const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + '_' +
+                                    String(now.getHours()).padStart(2, '0') + '-' + String(now.getMinutes()).padStart(2, '0') + '-' + String(now.getSeconds()).padStart(2, '0');
+                    const filename = 'pasapalabra_horno_tunel_' + dateStr + '.webm';
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    recordedChunks = [];
+                    stopStreamTracks(recordingStream);
+                    if (micStreamRecording) stopStreamTracks(micStreamRecording);
+                    recordingStream = null;
+                    micStreamRecording = null;
+                };
+
+                mediaRecorder.start();
+                recordingActive = true;
+                btnRecord.classList.add('recording');
+                btnRecord.textContent = '⏹ Detener grabación';
+            }
+
+            function stopRecording() {
+                if (!recordingActive || !mediaRecorder) return;
+                if (mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+                recordingActive = false;
+                btnRecord.classList.remove('recording');
+                btnRecord.textContent = '🔴 Iniciar grabación';
+                recIndicatorContainer.innerHTML = '';
+            }
+
+            function saveResult(correct, errors, effectiveness) {
+                const record = {
+                    fecha: new Date().toLocaleString('es-AR'),
+                    aciertos: correct,
+                    errores: errors,
+                    efectividad: effectiveness
+                };
+                let history = [];
+                try { history = JSON.parse(localStorage.getItem('pasapalabra_horno_tunel_history') || '[]'); } catch (e) { history = []; }
+                history.unshift(record);
+                if (history.length > 30) history = history.slice(0, 30);
+                localStorage.setItem('pasapalabra_horno_tunel_history', JSON.stringify(history));
+            }
+
+            function loadHistory() {
+                let history = [];
+                try { history = JSON.parse(localStorage.getItem('pasapalabra_horno_tunel_history') || '[]'); } catch (e) { history = []; }
+                if (history.length === 0) {
+                    historyList.innerHTML = '<div style="text-align:center;color:#888;">Sin partidas guardadas</div>';
+                    return;
+                }
+                historyList.innerHTML = history.map(h =>
+                    `<div class="history-row"><span>${h.fecha}</span><span>✅${h.aciertos} ❌${h.errores} <strong>${h.efectividad}%</strong></span></div>`
+                ).join('');
+            }
+
+            btnVoice.addEventListener('click', activateVoice);
+            btnPasapalabra.addEventListener('click', pasapalabra);
+            btnRecord.addEventListener('click', () => {
+                if (recordingActive) {
+                    stopRecording();
+                } else {
+                    startRecording();
+                }
+            });
+            btnRestart.addEventListener('click', () => {
+                finalScreen.classList.remove('show');
+                startGame();
+            });
+
+            function handleResize() {
+                const wrapperRect = roscoWrapper.getBoundingClientRect();
+                const containerSize = Math.min(wrapperRect.width, wrapperRect.height);
+                const radius = containerSize * 0.38;
+                const centerX = containerSize / 2;
+                const centerY = containerSize / 2;
+                const totalLetters = LETTERS.length;
+                LETTERS.forEach((letter, index) => {
+                    const node = letterNodes[letter];
+                    if (!node) return;
+                    const angle = (index / totalLetters) * 2 * Math.PI - Math.PI / 2;
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+                    const nodeSize = letterStates[letter] === 'active' ? 52 : 44;
+                    node.style.left = (x - nodeSize / 2) + 'px';
+                    node.style.top = (y - nodeSize / 2) + 'px';
+                });
+            }
+
+            window.addEventListener('resize', () => { handleResize(); });
+
+            function init() {
+                buildRosco();
+                updateAllLetterNodes();
+                loadHistory();
+                initCamera();
+                synth = window.speechSynthesis;
+                if (synth && synth.getVoices().length === 0) {
+                    synth.onvoiceschanged = () => {};
+                }
+                letterIndicator.textContent = 'LETRA A';
+                questionText.textContent = 'Presiona "Activar voz" y el juego comenzará automáticamente.';
+                btnVoice.textContent = '🎤 Activar voz';
+                gameActive = false;
+                setTimeout(() => { startGame(); }, 800);
+            }
+
+            setTimeout(() => { handleResize(); }, 300);
+            setTimeout(() => { handleResize(); }, 1000);
+
+            init();
+        })();
+    </script>
+</body>
+</html>
